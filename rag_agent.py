@@ -7,7 +7,7 @@ from typing import TypedDict, Annotated, Sequence
 from langchain_core.messages import BaseMessage, SystemMessage, HumanMessage, AIMessage
 from langchain_google_genai import GoogleGenerativeAI
 from langchain_community.document_loaders.recursive_url_loader import RecursiveUrlLoader
-from langchain.output_parsers import PydanticOutputParser
+from langchain_core.output_parsers import PydanticOutputParser
 
 load_dotenv()
 
