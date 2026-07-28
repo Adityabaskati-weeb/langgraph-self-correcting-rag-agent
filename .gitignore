@@ -2,6 +2,7 @@
 .venv/
 .tmp/
 .cache/
+generated_outputs/
 __pycache__/
 *.py[cod]
 .pytest_cache/
