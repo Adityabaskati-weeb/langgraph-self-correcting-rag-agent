@@ -1,4 +1,5 @@
 from dotenv import load_dotenv
+import os
 from pydantic import BaseModel
 from bs4 import BeautifulSoup as soup
 from langgraph.graph import StateGraph, END, START
@@ -13,15 +14,20 @@ load_dotenv()
 
 # === Load and preprocess documentation ===
 url = 'https://huggingface.co/docs/diffusers/stable_diffusion'
+doc_max_depth = int(os.getenv("RAG_DOC_MAX_DEPTH", "2"))
+doc_char_limit = int(os.getenv("RAG_DOC_CHAR_LIMIT", "12000"))
+
+print(f"Loading documentation from {url} with max depth {doc_max_depth}")
 loader = RecursiveUrlLoader(
     url=url,
-    max_depth=20,
+    max_depth=doc_max_depth,
     extractor=lambda x: soup(x, 'html.parser').text
 )
 docs = loader.load()
 d_sorted = sorted(docs, key=lambda x: x.metadata["source"])
 d_reversed = list(reversed(d_sorted))
-concatenated_content = "\n\n\n --- \n\n\n".join([doc.page_content for doc in d_reversed])
+concatenated_content = "\n\n\n --- \n\n\n".join([doc.page_content for doc in d_reversed])[:doc_char_limit]
+print(f"Loaded {len(docs)} pages and kept {len(concatenated_content)} characters for the prompt")
 
 # === Define structured output ===
 class DiffuserCodeOutput(BaseModel):
@@ -32,7 +38,9 @@ class DiffuserCodeOutput(BaseModel):
 parser = PydanticOutputParser(pydantic_object=DiffuserCodeOutput)
 
 # === LLM Initialization ===
-llm = GoogleGenerativeAI(model="gemini-2.5-pro", temperature=0)
+model_name = os.getenv("GOOGLE_MODEL", "gemini-2.5-flash")
+print(f"Using Gemini model: {model_name}")
+llm = GoogleGenerativeAI(model=model_name, temperature=0)
 
 # === Agent State ===
 class AgentState(TypedDict):
